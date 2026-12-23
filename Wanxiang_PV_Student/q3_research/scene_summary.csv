@@ -1,0 +1,9 @@
+scene,method,n_cases,nMAE_percent
+stable,Dynamic-3/7d,6,2.008115513369804
+stable,Ridge-3d,6,2.008115513369804
+stable,Ridge-7d,6,2.1221837943083144
+stable,SeasonalNaive,6,3.7343748263888887
+volatile,Dynamic-3/7d,6,1.7053641468159892
+volatile,Ridge-3d,6,1.8184541683975317
+volatile,Ridge-7d,6,1.7053641468159892
+volatile,SeasonalNaive,6,1.211000859375

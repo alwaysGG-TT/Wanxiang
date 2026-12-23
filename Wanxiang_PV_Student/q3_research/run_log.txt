@@ -1,0 +1,34 @@
+Commands:
+python run.py
+python q3_research/validate.py
+
+Environment:
+Python 3.10.5
+numpy 2.2.6
+pandas 2.3.3
+Random seed: 2025
+
+Actual output from python run.py:
+SeasonalNaive validation nMAE = 2.4727%
+solution validation nMAE = 1.8567%
+
+Actual output from python q3_research/validate.py:
+Validation: chronological cutoff 2025-11-29 23:45:00 | test-like local validation days 2025-12-07, 15, 23, 31; no shuffle
+Cases: 12 sites: ['A', 'B', 'C'] seed: 2025
+Per-case NWP scene threshold: each site median daytime nwp_ghi std from 7-day training examples
+Overall mean of per-case nMAE (%):
+       method  n_cases  nMAE_percent
+ Dynamic-3/7d       12      1.856740
+     Ridge-3d       12      1.913285
+     Ridge-7d       12      1.913774
+SeasonalNaive       12      2.472688
+Scene mean of per-case nMAE (%):
+   scene        method  n_cases  nMAE_percent
+  stable  Dynamic-3/7d        6      2.008116
+  stable      Ridge-3d        6      2.008116
+  stable      Ridge-7d        6      2.122184
+  stable SeasonalNaive        6      3.734375
+volatile  Dynamic-3/7d        6      1.705364
+volatile      Ridge-3d        6      1.818454
+volatile      Ridge-7d        6      1.705364
+volatile SeasonalNaive        6      1.211001
