@@ -177,6 +177,16 @@ dataset/PVOD/*
 !dataset/PVOD/station00.csv
 !dataset/PVOD/README.md
 outputs/
+# Course figures and reproducible Q2 analysis artifacts.
+!outputs/
+!outputs/pvod_models/
+outputs/pvod_models/*
+!outputs/pvod_models/test_windows.png
+!outputs/pvod_models/test_comparison_forecasts.csv
+!outputs/pvod_models/q2_analysis/
+outputs/pvod_models/q2_analysis/*
+!outputs/pvod_models/q2_analysis/*.py
+!outputs/pvod_models/q2_analysis/*.csv
 .env.*
 !.env.example
 core
