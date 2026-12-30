@@ -1,0 +1,37 @@
+《随机过程》期末作业第一题：路线 B 复现运行记录
+
+项目版本：EneygyExpert 0.1.0（pyproject.toml）
+Git commit：不可得（本地副本无 .git 元数据）
+环境：Python 3.10.5；uv 0.14.0 (5fa93ac02 2026-12-17 x86_64-pc-windows-msvc)
+工作目录：E:\111\qimo\Wanxiang-main\packages\energy-expert
+
+实际执行命令：
+1) uv run python examples/quickstart.py
+2) uv run python examples/pvod_models_pipeline.py dataset/PVOD/station00.csv --models SeasonalNaive AutoRidge --h 96 --step 96 --season-length 96 --num-samples 3 --top-k 2 --plot
+
+命令 1 关键终端输出：
+weekly frozen mae=0.000000
+daily frozen mae=2.285714
+Selected: weekly
+
+命令 2 参数含义：数据集 station00.csv；候选模型 SeasonalNaive、AutoRidge；预测步长 h=96（15 分钟采样，即 24 小时）；滚动步长 96；季节长度 96；搜索样本数 3；验证选取 top-k=2；生成绘图。脚本未显式指定的绘图参数采用默认值 plot-windows=5、plot-seed=42，context=672。
+
+命令 2 关键终端输出（与 outputs/pvod_models 下 CSV/JSON 产物核对）：
+Boundaries: train_end=2019-04-08 19:30:00, validation_start=2019-04-08 19:45:00, validation_end=2019-05-11 17:30:00, test_start=2019-05-11 17:45:00, test_end=2019-06-13 15:45:00
+Inner windows: 91
+Validation leaderboard（原始输出顺序）：
+SeasonalNaive: mae=0.508167, rmse=1.031854, mean_mase=2.000066
+AutoRidge: mae=0.499290, rmse=0.961381, mean_mase=1.972805
+Selected: ['AutoRidge', 'SeasonalNaive']
+Ensemble weights: {'AutoRidge': 0.5044054244939632, 'SeasonalNaive': 0.4955945755060368}
+Test comparison:
+AutoRidge: weight_policy=frozen, n_origins=32, n_predictions=3072, mae=0.350358, rmse=0.697265, mean_mase=1.178954
+SeasonalNaive: weight_policy=frozen, n_origins=32, n_predictions=3072, mae=0.372719, rmse=0.775818, mean_mase=1.257609
+MedianEnsemble: prediction_ensemble, n_origins=32, n_predictions=3072, mae=0.351025, rmse=0.713859, mean_mase=1.183023
+WeightedEnsemble: prediction_ensemble, n_origins=32, n_predictions=3072, mae=0.350945, rmse=0.713504, mean_mase=1.182736
+Reports: outputs\pvod_models
+
+图表：outputs/pvod_models/test_windows.png。绘图窗口清单来自 plotted_test_windows.csv（字段 origin）：2019-05-13 17:30:00、2019-05-24 17:30:00、2019-05-30 17:30:00、2019-06-02 17:30:00、2019-06-11 17:30:00。典型窗口选取起点 2019-05-30 17:30:00；预测点从起点后 15 分钟开始，到 2019-05-31 17:15:00 结束（96 个 15 分钟点）。
+
+注：此文件保存成功运行命令及关键终端输出摘要；早期失败尝试日志已备份为 run_log_q1_failed.txt。
+

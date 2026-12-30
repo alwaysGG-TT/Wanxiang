@@ -1,0 +1,40 @@
+{
+  "models": [
+    "SeasonalNaive",
+    "AutoRidge",
+    "AutoLGBM"
+  ],
+  "grouping_rule": "per test window: std of nwp_globalirrad at forecast timestamps 06:00 <= time < 18:00; median over all 32 test windows as threshold; <= threshold stable, > threshold high-volatility",
+  "threshold_median_day_std": 288.080288196932,
+  "scene_window_counts": {
+    "稳定日": 16,
+    "高波动日": 16
+  },
+  "worst_window_selection_rule": "origin with maximum AutoLGBM window MAE",
+  "worst_window": {
+    "origin": "2019-05-25 17:30:00",
+    "start": "2019-05-25 17:45:00",
+    "end": "2019-05-26 17:30:00",
+    "scene": "稳定日",
+    "auto_lgbm_mae": 0.8143370817300543,
+    "auto_lgbm_rmse": 1.2629953539967544,
+    "actual_peak": 3.779297,
+    "predicted_peak": 3.679472846207205,
+    "actual_peak_time": "2019-05-26 04:45:00",
+    "predicted_peak_time": "2019-05-26 07:15:00",
+    "nwp_globalirrad_day_std": 258.7027821744235,
+    "nwp_globalirrad_day_mean": 173.11874999999998,
+    "lmd_totalirrad_day_mean": 107.95833333333333,
+    "nwp_lmd_day_mae": 67.43791666666665
+  },
+  "auto_lgbm_overall": {
+    "mae": 0.3109547329241307,
+    "rmse": 0.5889353338525959
+  },
+  "sources": {
+    "raw": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert\\dataset\\PVOD\\station00.csv",
+    "forecasts": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert\\outputs\\pvod_models\\test_comparison_forecasts.csv",
+    "scenes": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert\\outputs\\pvod_models\\q2_analysis\\window_scenes.csv",
+    "scene_metrics": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert\\outputs\\pvod_models\\q2_analysis\\scene_metrics.csv"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "old_selected_model": "AutoRidge",
+  "selected_model": "AutoLGBM",
+  "selected_models": [
+    "AutoLGBM",
+    "AutoRidge",
+    "SeasonalNaive"
+  ],
+  "ensemble_weights": {
+    "AutoLGBM": 0.4108208083883626,
+    "AutoRidge": 0.29718518024787816,
+    "SeasonalNaive": 0.2919940113637594
+  },
+  "auto_lgbm_validation": {
+    "model": "AutoLGBM",
+    "weight_policy": "frozen",
+    "n_origins": 32,
+    "n_predictions": 3072,
+    "mae": 0.3611834642328142,
+    "rmse": 0.7610511164677612,
+    "mean_mase": 1.424458323014556
+  },
+  "auto_lgbm_test": {
+    "model": "AutoLGBM",
+    "weight_policy": "frozen",
+    "n_origins": 32,
+    "n_predictions": 3072,
+    "mae": 0.3109547329241307,
+    "rmse": 0.5889353338525959,
+    "mean_mase": 1.0456127034262186
+  },
+  "boundaries": {
+    "train_end": "2019-04-08T19:30:00",
+    "validation_start": "2019-04-08T19:45:00",
+    "validation_end": "2019-05-11T17:30:00",
+    "test_start": "2019-05-11T17:45:00",
+    "test_end": "2019-06-13T15:45:00"
+  },
+  "inner_n_windows": 91,
+  "auto_lgbm_capabilities": {
+    "uses_historical_covariates": false,
+    "uses_future_covariates": true,
+    "requires_future_covariates_in_history": true,
+    "required_future_covariate_cols": [
+      "nwp_globalirrad",
+      "nwp_directirrad",
+      "nwp_temperature",
+      "nwp_humidity",
+      "nwp_windspeed",
+      "nwp_winddirection",
+      "nwp_pressure"
+    ],
+    "min_history": 2,
+    "context_length": 672,
+    "tuning_mode": "fixed",
+    "update_mode": "frozen",
+    "supported_update_modes": [
+      "frozen"
+    ]
+  },
+  "combined_plot": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert\\outputs\\pvod_models\\test_windows.png"
+}

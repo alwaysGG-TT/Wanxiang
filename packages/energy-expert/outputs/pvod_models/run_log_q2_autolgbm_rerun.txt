@@ -1,0 +1,31 @@
+Command: .venv\Scripts\python.exe examples\pvod_models_pipeline.py dataset\PVOD\station00.csv --models AutoLGBM --h 96 --step 96 --season-length 96 --context 672 --num-samples 3 --top-k 1 --output outputs\pvod_models_autolgbm_rerun
+Started: 2026-12-29T22:35:52.6415619+08:00
+Note: AutoLGBM-only run. SeasonalNaive and AutoRidge results from the
+original Q2 run are preserved and merged separately.
+Trial 0 finished with value: 0.2030969690520614 and parameters: {'n_estimators': 169, 'lambda_l1': 0.027334069690310565, 'lambda_l2': 0.0026599310838681858, 'num_leaves': 112, 'feature_fraction': 0.7118273996694524, 'bagging_fraction': 0.8229470565333281, 'objective': 'l2', 'target_transforms_idx': 0, 'lags_idx': 0, 'lag_transforms_idx': 2}
+Trial 1 finished with value: 0.24151166240647873 and parameters: {'n_estimators': 920, 'lambda_l1': 0.15574964948467418, 'lambda_l2': 0.00014233583723829364, 'num_leaves': 722, 'feature_fraction': 0.5591372129344666, 'bagging_fraction': 0.819960510663762, 'objective': 'l2', 'target_transforms_idx': 3, 'lags_idx': 0, 'lag_transforms_idx': 1}
+Trial 2 finished with value: 0.6576078036843236 and parameters: {'n_estimators': 80, 'lambda_l1': 8.5760555256054e-05, 'lambda_l2': 0.0189968136862103, 'num_leaves': 2, 'feature_fraction': 0.8333833577228338, 'bagging_fraction': 0.8353189348090797, 'objective': 'l1', 'target_transforms_idx': 4, 'lags_idx': 1, 'lag_transforms_idx': 1}
+Boundaries: {'train_end': '2019-04-08T19:30:00', 'validation_start': '2019-04-08T19:45:00', 'validation_end': '2019-05-11T17:30:00', 'test_start': '2019-05-11T17:45:00', 'test_end': '2019-06-13T15:45:00'}
+Inner windows: 91
+Selected: ['AutoLGBM']
+Ensemble weights (AutoLGBM-only run): {'AutoLGBM': 1.0}
+Validation scores:
+   model weight_policy  n_origins  n_predictions      mae     rmse  mean_mase
+AutoLGBM        frozen         32           3072 0.361183 0.761051   1.424458
+Test comparison scores:
+           model       weight_policy  n_origins  n_predictions      mae     rmse  mean_mase
+        AutoLGBM              frozen         32           3072 0.310955 0.588935   1.045613
+  MedianEnsemble prediction_ensemble         32           3072 0.310955 0.588935   1.045613
+WeightedEnsemble prediction_ensemble         32           3072 0.310955 0.588935   1.045613
+Reports: outputs\pvod_models_autolgbm_rerun
+Future covariate columns: nwp_globalirrad, nwp_directirrad, nwp_temperature, nwp_humidity, nwp_windspeed, nwp_winddirection, nwp_pressure
+Environment:
+python: 3.11.18
+platform: Windows-10-10.0.26300-SP0
+numpy: 1.26.4
+pandas: 2.1.4
+scikit_learn: 1.6.1
+lightgbm: 4.6.0
+mlforecast: 1.0.2
+optuna: 4.5.0
+Finished: 2026-12-29T22:39:53.3712797+08:00 ExitCode: 0

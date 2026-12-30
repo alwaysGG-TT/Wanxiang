@@ -1,0 +1,116 @@
+{
+  "boundaries": {
+    "train_end": "2019-04-08T19:30:00",
+    "validation_start": "2019-04-08T19:45:00",
+    "validation_end": "2019-05-11T17:30:00",
+    "test_start": "2019-05-11T17:45:00",
+    "test_end": "2019-06-13T15:45:00"
+  },
+  "inner_n_windows": 91,
+  "selected_model": "AutoLGBM",
+  "selected_models": [
+    "AutoLGBM"
+  ],
+  "ensemble_weights": {
+    "AutoLGBM": 1.0
+  },
+  "tuning_logs": {
+    "AutoLGBM": [
+      {
+        "origin": "2019-04-08T19:30:00",
+        "best_config": {
+          "model_params": {
+            "bagging_freq": 1,
+            "learning_rate": 0.05,
+            "verbosity": -1,
+            "n_estimators": 169,
+            "lambda_l1": 0.027334069690310565,
+            "lambda_l2": 0.0026599310838681858,
+            "num_leaves": 112,
+            "feature_fraction": 0.7118273996694524,
+            "bagging_fraction": 0.8229470565333281,
+            "objective": "l2"
+          },
+          "mlf_init_params": {
+            "lags": null,
+            "target_transforms": null,
+            "lag_transforms": {
+              "1": [
+                "ExponentiallyWeightedMean(alpha=0.9)"
+              ],
+              "96": [
+                "RollingMean(min_samples=1, window_size=96)"
+              ]
+            },
+            "date_features": null,
+            "num_threads": 1
+          },
+          "mlf_fit_params": {
+            "static_features": []
+          }
+        },
+        "inner_score": 0.2030969690520614,
+        "inner_n_windows": 91,
+        "inner_step_size": 96,
+        "inner_refit": true,
+        "num_samples": 3
+      }
+    ]
+  },
+  "models": {
+    "AutoLGBM": {
+      "params": {
+        "model_params": {
+          "bagging_freq": 1,
+          "learning_rate": 0.05,
+          "verbosity": -1,
+          "n_estimators": 169,
+          "lambda_l1": 0.027334069690310565,
+          "lambda_l2": 0.0026599310838681858,
+          "num_leaves": 112,
+          "feature_fraction": 0.7118273996694524,
+          "bagging_fraction": 0.8229470565333281,
+          "objective": "l2"
+        },
+        "mlf_init_params": {
+          "lags": null,
+          "target_transforms": null,
+          "lag_transforms": {
+            "1": [
+              "ExponentiallyWeightedMean(alpha=0.9)"
+            ],
+            "96": [
+              "RollingMean(min_samples=1, window_size=96)"
+            ]
+          },
+          "date_features": null,
+          "num_threads": 1
+        },
+        "mlf_fit_params": {
+          "static_features": []
+        }
+      },
+      "capabilities": {
+        "uses_historical_covariates": false,
+        "uses_future_covariates": true,
+        "requires_future_covariates_in_history": true,
+        "required_future_covariate_cols": [
+          "nwp_globalirrad",
+          "nwp_directirrad",
+          "nwp_temperature",
+          "nwp_humidity",
+          "nwp_windspeed",
+          "nwp_winddirection",
+          "nwp_pressure"
+        ],
+        "min_history": 2,
+        "context_length": 672,
+        "tuning_mode": "fixed",
+        "update_mode": "frozen",
+        "supported_update_modes": [
+          "frozen"
+        ]
+      }
+    }
+  }
+}

@@ -36,6 +36,46 @@ def sample(n=100, covariates=False):
     ), dates
 
 
+def lightgbm_params():
+    return {
+        "n_estimators": 5,
+        "num_leaves": 4,
+        "min_child_samples": 2,
+        "n_jobs": 1,
+        "verbosity": -1,
+    }
+
+
+def record_mlforecast(monkeypatch):
+    from mlforecast import MLForecast
+    from mlforecast.core import TimeSeries
+
+    fits, x_dfs, features = [], [], []
+    fit, predict = MLForecast.fit, MLForecast.predict
+    next_step = TimeSeries._get_features_for_next_step
+
+    def recording_fit(self, df, *args, **kwargs):
+        fits.append(df.copy())
+        return fit(self, df, *args, **kwargs)
+
+    def recording_predict(self, h, *args, **kwargs):
+        x_df = kwargs.get("X_df")
+        x_dfs.append(None if x_df is None else x_df.copy())
+        return predict(self, h, *args, **kwargs)
+
+    def recording_next_step(self, X_df=None):
+        result = next_step(self, X_df)
+        features.append(result.copy())
+        return result
+
+    monkeypatch.setattr(MLForecast, "fit", recording_fit)
+    monkeypatch.setattr(MLForecast, "predict", recording_predict)
+    monkeypatch.setattr(
+        TimeSeries, "_get_features_for_next_step", recording_next_step
+    )
+    return fits, x_dfs, features
+
+
 def test_catalog_and_covariate_rejection():
     names = set(model_catalog().name)
     assert len(names) == 37  # 8 ML + 5 neural + 11 stats + Prophet + 12 foundation.
@@ -297,6 +337,233 @@ def test_real_ml_native_and_frozen_lags(monkeypatch):
     assert result.inner_n_windows == 4
     assert result.test.forecasts.shape[0] == 12
     assert result.fixed_models["AutoRidge"].get_params()["model_params"]["alpha"] == 0.1
+
+
+def test_autolgbm_future_covariates_reach_inner_folds_and_predict(monkeypatch):
+    pytest.importorskip("mlforecast")
+    pytest.importorskip("lightgbm")
+    from utilsforecast.processing import backtest_splits
+
+    from eneygyexpert.native_automl import (
+        AutoLGBMFutureCovariateAdapter,
+        FixedMLForecastFutureCovariateAdapter,
+    )
+
+    fits, x_dfs, features = record_mlforecast(monkeypatch)
+    data, dates = sample(n=100, covariates=True)
+    # An unavailable observation that must not become a model input.
+    data.history["leak"] = np.arange(len(data.history), dtype=float)
+    model = create_model(
+        "AutoLGBM",
+        h=4,
+        season_length=4,
+        num_samples=1,
+        context_length=24,
+        future_covariate_cols=("nwp",),
+        init_config=lambda trial: {"lags": [4]},
+    )
+    assert isinstance(model, AutoLGBMFutureCovariateAdapter)
+    model.auto_model.config = lambda trial: lightgbm_params()
+    model.inner_n_windows = 2
+    model.inner_step_size = 4
+    outer = data.window(dates[79], 4).model_input()
+
+    selected = model.tune(outer, "h")
+    assert isinstance(selected, FixedMLForecastFutureCovariateAdapter)
+    assert selected.get_params()["model_params"]["n_estimators"] == 5
+    assert selected.get_params()["mlf_fit_params"] == {"static_features": []}
+
+    history = outer.history.loc[:, ["unique_id", "ds", "y", "nwp"]]
+    expected = list(
+        backtest_splits(
+            history,
+            n_windows=2,
+            h=4,
+            id_col="unique_id",
+            time_col="ds",
+            freq="h",
+            step_size=4,
+        )
+    )
+    # Two inner-rollout fits plus AutoMLForecast's refit of the winner.
+    assert len(fits) == 3
+    assert len(x_dfs) == 2
+    assert features and all("nwp" in frame for frame in features)
+    assert all(not {"y", "lmd", "leak"} & set(frame) for frame in features)
+    for fit_frame, (_, train, _) in zip(fits[:2], expected, strict=True):
+        pd.testing.assert_frame_equal(
+            fit_frame.reset_index(drop=True), train.reset_index(drop=True)
+        )
+        assert "nwp" in fit_frame
+        assert not {"lmd", "leak"} & set(fit_frame)
+    for x_df, (_, _, valid) in zip(x_dfs, expected, strict=True):
+        expected_x = valid.loc[:, ["unique_id", "ds", "nwp"]].reset_index(drop=True)
+        pd.testing.assert_frame_equal(
+            x_df.sort_values(["unique_id", "ds"]).reset_index(drop=True),
+            expected_x.sort_values(["unique_id", "ds"]).reset_index(drop=True),
+        )
+        assert "y" not in x_df
+    assert not x_dfs[0]["nwp"].equals(x_dfs[1]["nwp"])
+    assert fits[2]["ds"].max() == outer.origin
+
+    fits.clear()
+    x_dfs.clear()
+    features.clear()
+    fitted = selected.fit_frozen(outer, "h")
+    assert len(fits) == 1
+    assert fits[0].columns.tolist() == ["unique_id", "ds", "y", "nwp"]
+    assert fits[0]["ds"].max() == outer.origin
+    assert len(fitted.audit.fits) == 1
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Frozen AutoLGBM was retrained")
+
+    monkeypatch.setattr(fitted.fitted, "fit", forbidden)
+    prediction = fitted.forecast(outer, "h")
+    expected_future = outer.future_covariates.loc[
+        :, ["unique_id", "ds", "nwp"]
+    ].reset_index(drop=True)
+    assert len(x_dfs) == 1
+    pd.testing.assert_frame_equal(
+        x_dfs[-1].sort_values(["unique_id", "ds"]).reset_index(drop=True),
+        expected_future.sort_values(["unique_id", "ds"]).reset_index(drop=True),
+    )
+    pd.testing.assert_frame_equal(
+        prediction.loc[:, ["unique_id", "ds"]],
+        outer.future_covariates.loc[:, ["unique_id", "ds"]].reset_index(drop=True),
+    )
+    assert np.isfinite(prediction["AutoLGBM"]).all()
+    assert all("nwp" in frame for frame in features)
+    assert all(not {"y", "lmd", "leak"} & set(frame) for frame in features)
+    original_nwp = np.concatenate([frame["nwp"].to_numpy() for frame in features])
+    assert len(original_nwp) == 4
+
+    changed = outer.model_input()
+    changed.future_covariates["nwp"] = changed.future_covariates["nwp"] + 100.0
+    x_dfs.clear()
+    features.clear()
+    fitted.forecast(changed, "h")
+    changed_nwp = np.concatenate([frame["nwp"].to_numpy() for frame in features])
+    np.testing.assert_allclose(changed_nwp, original_nwp + 100.0)
+    np.testing.assert_allclose(
+        x_dfs[-1]["nwp"].to_numpy(), expected_future["nwp"].to_numpy() + 100.0
+    )
+    assert len(fitted.audit.predictions) == 2
+
+
+def test_autolgbm_future_covariate_xdf_matches_96_step_horizon(monkeypatch):
+    pytest.importorskip("mlforecast")
+    pytest.importorskip("lightgbm")
+    from mlforecast.auto import AutoLightGBM
+
+    from eneygyexpert.native_automl import AutoLGBMFutureCovariateAdapter
+
+    fits, x_dfs, _ = record_mlforecast(monkeypatch)
+    base, dates = sample(n=420, covariates=True)
+    history = pd.concat(
+        [base.history, base.history.assign(unique_id="pv2")], ignore_index=True
+    )
+    future_covariates = pd.concat(
+        [
+            base.future_covariates,
+            base.future_covariates.assign(unique_id="pv2"),
+        ],
+        ignore_index=True,
+    )
+    data = ForecastData(
+        history,
+        "h",
+        historical_covariate_cols=("lmd", "nwp"),
+        future_covariate_cols=("nwp",),
+        future_covariates=future_covariates,
+    )
+    model = AutoLGBMFutureCovariateAdapter(
+        AutoLightGBM(config=lambda trial: lightgbm_params()),
+        alias="AutoLGBM",
+        season_length=96,
+        future_covariate_cols=("nwp",),
+        num_samples=1,
+        context_length=672,
+        init_config=lambda trial: {"lags": [96]},
+    )
+    model.inner_n_windows = 2
+    model.inner_step_size = 96
+    outer = data.window(dates[299], 96).model_input()
+    selected = model.tune(outer, "h")
+    assert selected.get_params()["mlf_init_params"]["lags"] == [96]
+    fits.clear()
+    x_dfs.clear()
+    fitted = selected.fit_frozen(outer, "h")
+    prediction = fitted.forecast(outer, "h")
+
+    x_df = x_dfs[-1]
+    expected = outer.future_covariates.loc[:, ["unique_id", "ds", "nwp"]]
+    assert len(x_df) == 192
+    assert x_df["unique_id"].nunique() == 2
+    assert x_df.groupby("unique_id").size().to_dict() == {"pv": 96, "pv2": 96}
+    pd.testing.assert_frame_equal(
+        x_df.sort_values(["unique_id", "ds"]).reset_index(drop=True),
+        expected.sort_values(["unique_id", "ds"]).reset_index(drop=True),
+    )
+    assert prediction.shape == (192, 3)
+    assert np.isfinite(prediction["AutoLGBM"]).all()
+    pd.testing.assert_frame_equal(
+        prediction.loc[:, ["unique_id", "ds"]],
+        expected.loc[:, ["unique_id", "ds"]].reset_index(drop=True),
+    )
+
+
+def test_autolgbm_future_covariate_capability_is_scoped():
+    pytest.importorskip("mlforecast")
+    pytest.importorskip("lightgbm")
+    from eneygyexpert.native_automl import (
+        AutoLGBMFutureCovariateAdapter,
+        AutoMLForecastWindowAdapter,
+    )
+
+    catalog = model_catalog().set_index("name")
+    assert bool(catalog.loc["AutoLGBM", "future_covariates"])
+    assert not bool(catalog.loc["AutoRidge", "future_covariates"])
+    model = create_model(
+        "AutoLGBM", h=4, season_length=4, future_covariate_cols=("nwp",)
+    )
+    assert isinstance(model, AutoLGBMFutureCovariateAdapter)
+    assert model.capabilities.uses_future_covariates
+    assert model.capabilities.requires_future_covariates_in_history
+    assert model.capabilities.required_future_covariate_cols == ("nwp",)
+    plain = create_model("AutoLGBM", h=4, season_length=4)
+    assert type(plain) is AutoMLForecastWindowAdapter
+    assert not plain.capabilities.uses_future_covariates
+    with pytest.raises(ValueError, match="cannot consume future covariates"):
+        create_model("AutoRidge", h=4, future_covariate_cols=("nwp",))
+
+
+def test_autolgbm_future_covariates_in_pipeline(monkeypatch):
+    pytest.importorskip("mlforecast")
+    pytest.importorskip("lightgbm")
+    from eneygyexpert.pipeline import train_validation_test
+
+    data, _ = sample(n=80, covariates=True)
+    model = create_model(
+        "AutoLGBM",
+        h=4,
+        season_length=4,
+        num_samples=1,
+        context_length=16,
+        future_covariate_cols=("nwp",),
+        init_config=lambda trial: {"lags": [4]},
+    )
+    model.auto_model.config = lambda trial: lightgbm_params()
+    result = train_validation_test(
+        data, [model], h=4, step_size=8, min_train_size=20, top_k=1
+    )
+    assert result.inner_n_windows == 4
+    assert result.selected_model == "AutoLGBM"
+    assert result.fixed_models["AutoLGBM"].get_params()["mlf_fit_params"] == {
+        "static_features": []
+    }
+    assert result.test.forecasts.shape[0] == 8
+    assert np.isfinite(result.test.forecasts["y_pred"]).all()
 
 
 def test_real_prophet_frozen_regressors(monkeypatch):

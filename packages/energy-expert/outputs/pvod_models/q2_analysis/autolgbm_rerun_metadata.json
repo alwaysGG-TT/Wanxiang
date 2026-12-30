@@ -1,0 +1,145 @@
+{
+  "task": "Q2 AutoLGBM rerun with NWP future covariates",
+  "project_root": "E:\\111\\qimo\\Wanxiang-main\\packages\\energy-expert",
+  "dataset": "dataset\\PVOD\\station00.csv",
+  "dataset_sha256": "d2bbc9f43c657d311df92b47b9d022679be9e47a8937dd7ab18d76e50cf47235",
+  "raw_run_output_dir": "outputs\\pvod_models_autolgbm_rerun",
+  "commands": {
+    "auto_lgbm_only_rerun": ".venv\\Scripts\\python.exe examples\\pvod_models_pipeline.py dataset\\PVOD\\station00.csv --models AutoLGBM --h 96 --step 96 --season-length 96 --context 672 --num-samples 3 --top-k 1 --output outputs\\pvod_models_autolgbm_rerun",
+    "merge": ".venv\\Scripts\\python.exe outputs\\pvod_models\\q2_analysis\\merge_autolgbm_rerun.py",
+    "analysis": ".venv\\Scripts\\python.exe outputs\\pvod_models\\q2_analysis\\analyze_q2.py"
+  },
+  "experiment": {
+    "h": 96,
+    "step": 96,
+    "season_length": 96,
+    "context": 672,
+    "num_samples": 3,
+    "original_three_model_top_k": 3,
+    "auto_lgbm_only_rerun_top_k": 1,
+    "rerun_top_k_note": "The AutoLGBM-only rerun has one candidate, so top-k=1 is required. The final merged experiment keeps the original three-model top_k=3 ranking and recomputes ensembles from the preserved two models plus the new AutoLGBM."
+  },
+  "boundaries": {
+    "train_end": "2019-04-08T19:30:00",
+    "validation_start": "2019-04-08T19:45:00",
+    "validation_end": "2019-05-11T17:30:00",
+    "test_start": "2019-05-11T17:45:00",
+    "test_end": "2019-06-13T15:45:00"
+  },
+  "inner_n_windows": 91,
+  "future_covariate_cols": [
+    "nwp_globalirrad",
+    "nwp_directirrad",
+    "nwp_temperature",
+    "nwp_humidity",
+    "nwp_windspeed",
+    "nwp_winddirection",
+    "nwp_pressure"
+  ],
+  "excluded_historical_covariate_cols": [
+    "lmd_totalirrad",
+    "lmd_diffuseirrad",
+    "lmd_temperature",
+    "lmd_pressure",
+    "lmd_winddirection",
+    "lmd_windspeed"
+  ],
+  "auto_lgbm_capabilities": {
+    "uses_historical_covariates": false,
+    "uses_future_covariates": true,
+    "requires_future_covariates_in_history": true,
+    "required_future_covariate_cols": [
+      "nwp_globalirrad",
+      "nwp_directirrad",
+      "nwp_temperature",
+      "nwp_humidity",
+      "nwp_windspeed",
+      "nwp_winddirection",
+      "nwp_pressure"
+    ],
+    "min_history": 2,
+    "context_length": 672,
+    "tuning_mode": "fixed",
+    "update_mode": "frozen",
+    "supported_update_modes": [
+      "frozen"
+    ]
+  },
+  "auto_lgbm_selected_config": {
+    "model_params": {
+      "bagging_freq": 1,
+      "learning_rate": 0.05,
+      "verbosity": -1,
+      "n_estimators": 169,
+      "lambda_l1": 0.027334069690310565,
+      "lambda_l2": 0.0026599310838681858,
+      "num_leaves": 112,
+      "feature_fraction": 0.7118273996694524,
+      "bagging_fraction": 0.8229470565333281,
+      "objective": "l2"
+    },
+    "mlf_init_params": {
+      "lags": null,
+      "target_transforms": null,
+      "lag_transforms": {
+        "1": [
+          "ExponentiallyWeightedMean(alpha=0.9)"
+        ],
+        "96": [
+          "RollingMean(min_samples=1, window_size=96)"
+        ]
+      },
+      "date_features": null,
+      "num_threads": 1
+    },
+    "mlf_fit_params": {
+      "static_features": []
+    }
+  },
+  "random_seed": {
+    "optuna_sampler": "TPESampler(seed=0)",
+    "plot_seed": 42,
+    "lightgbm_seed": "not explicitly set by the project",
+    "numpy_global_seed": "not explicitly set by the project"
+  },
+  "environment": {
+    "python": "3.11.18",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "numpy": "1.26.4",
+    "pandas": "2.1.4",
+    "scikit_learn": "1.6.1",
+    "lightgbm": "4.6.0",
+    "mlforecast": "1.0.2",
+    "optuna": "4.5.0"
+  },
+  "raw_run_started": "2026-12-29T22:35:52.6415619+08:00",
+  "raw_run_finished": "2026-12-29T22:39:53.3712797+08:00",
+  "raw_trial_values": [
+    {
+      "trial": 0,
+      "value": 0.2030969690520614
+    },
+    {
+      "trial": 1,
+      "value": 0.24151166240647873
+    },
+    {
+      "trial": 2,
+      "value": 0.6576078036843236
+    }
+  ],
+  "merged_selection": {
+    "selected_model": "AutoLGBM",
+    "selected_models": [
+      "AutoLGBM",
+      "AutoRidge",
+      "SeasonalNaive"
+    ],
+    "ensemble_weights": {
+      "AutoLGBM": 0.4108208083883626,
+      "AutoRidge": 0.29718518024787816,
+      "SeasonalNaive": 0.2919940113637594
+    }
+  },
+  "data_quality_note": "CSV has no NWP issue time, forecast batch, or vintage column. Timestamp alignment is validated by ForecastData.window and the adapter tests, but point-in-time availability of each historical NWP value cannot be proven from this file alone."
+}

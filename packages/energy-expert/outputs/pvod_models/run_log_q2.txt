@@ -1,0 +1,59 @@
+# Q2 merged experiment log: corrected AutoLGBM with NWP future covariates
+Preserved without rerun: SeasonalNaive, AutoRidge from the original three-model Q2 run.
+AutoLGBM-only raw run log: run_log_q2_autolgbm_rerun.txt
+AutoLGBM rerun command: .venv\Scripts\python.exe examples\pvod_models_pipeline.py dataset\PVOD\station00.csv --models AutoLGBM --h 96 --step 96 --season-length 96 --context 672 --num-samples 3 --top-k 1 --output outputs\pvod_models_autolgbm_rerun
+Merge command: .venv\Scripts\python.exe outputs\pvod_models\q2_analysis\merge_autolgbm_rerun.py
+Analysis command: .venv\Scripts\python.exe outputs\pvod_models\q2_analysis\analyze_q2.py
+Note: the AutoLGBM-only run used top-k=1 because it has one candidate;
+the merged experiment keeps the original three-model top_k=3 ranking and
+recomputes inverse-MAE ensemble weights from preserved validation results.
+Trial 0 finished with value: 0.2030969690520614 and parameters: {'n_estimators': 169, 'lambda_l1': 0.027334069690310565, 'lambda_l2': 0.0026599310838681858, 'num_leaves': 112, 'feature_fraction': 0.7118273996694524, 'bagging_fraction': 0.8229470565333281, 'objective': 'l2', 'target_transforms_idx': 0, 'lags_idx': 0, 'lag_transforms_idx': 2}
+Trial 1 finished with value: 0.24151166240647873 and parameters: {'n_estimators': 920, 'lambda_l1': 0.15574964948467418, 'lambda_l2': 0.00014233583723829364, 'num_leaves': 722, 'feature_fraction': 0.5591372129344666, 'bagging_fraction': 0.819960510663762, 'objective': 'l2', 'target_transforms_idx': 3, 'lags_idx': 0, 'lag_transforms_idx': 1}
+Trial 2 finished with value: 0.6576078036843236 and parameters: {'n_estimators': 80, 'lambda_l1': 8.5760555256054e-05, 'lambda_l2': 0.0189968136862103, 'num_leaves': 2, 'feature_fraction': 0.8333833577228338, 'bagging_fraction': 0.8353189348090797, 'objective': 'l1', 'target_transforms_idx': 4, 'lags_idx': 1, 'lag_transforms_idx': 1}
+Boundaries: {'train_end': '2019-04-08T19:30:00', 'validation_start': '2019-04-08T19:45:00', 'validation_end': '2019-05-11T17:30:00', 'test_start': '2019-05-11T17:45:00', 'test_end': '2019-06-13T15:45:00'}
+Inner windows: 91
+Future covariate columns: nwp_globalirrad, nwp_directirrad, nwp_temperature, nwp_humidity, nwp_windspeed, nwp_winddirection, nwp_pressure
+Excluded historical columns: lmd_totalirrad, lmd_diffuseirrad, lmd_temperature, lmd_pressure, lmd_winddirection, lmd_windspeed
+Environment:
+python: 3.11.18
+platform: Windows-10-10.0.26300-SP0
+numpy: 1.26.4
+pandas: 2.1.4
+scikit_learn: 1.6.1
+lightgbm: 4.6.0
+mlforecast: 1.0.2
+optuna: 4.5.0
+Random seeds:
+optuna_sampler: TPESampler(seed=0)
+plot_seed: 42
+lightgbm_seed: not explicitly set by the project
+numpy_global_seed: not explicitly set by the project
+Merged validation scores:
+        model weight_policy  n_origins  n_predictions      mae     rmse  mean_mase
+SeasonalNaive        frozen         32           3072 0.508167 1.031854   2.000066
+    AutoRidge        frozen         32           3072 0.499290 0.961381   1.972805
+     AutoLGBM        frozen         32           3072 0.361183 0.761051   1.424458
+Merged test comparison scores:
+           model       weight_policy  n_origins  n_predictions      mae     rmse  mean_mase
+       AutoRidge              frozen         32           3072 0.350358 0.697265   1.178954
+   SeasonalNaive              frozen         32           3072 0.372719 0.775818   1.257609
+        AutoLGBM              frozen         32           3072 0.310955 0.588935   1.045613
+  MedianEnsemble prediction_ensemble         32           3072 0.305323 0.639475   1.029001
+WeightedEnsemble prediction_ensemble         32           3072 0.275899 0.549087   0.928965
+Scene metrics:
+scene         model  n_origins  n_predictions      mae     rmse
+  稳定日      AutoLGBM         16           1536 0.387219 0.733933
+  稳定日     AutoRidge         16           1536 0.401212 0.787974
+  稳定日 SeasonalNaive         16           1536 0.445383 0.851374
+ 高波动日      AutoLGBM         16           1536 0.234690 0.393741
+ 高波动日     AutoRidge         16           1536 0.299505 0.592836
+ 高波动日 SeasonalNaive         16           1536 0.300055 0.692061
+Worst AutoLGBM window metrics:
+             origin         model      mae     rmse  nwp_globalirrad_day_std  nwp_globalirrad_day_mean  lmd_totalirrad_day_mean  nwp_lmd_day_mae  n_day_points scene  threshold_median_day_std
+2019-05-25 17:30:00      AutoLGBM 0.814337 1.262995               258.702782                 173.11875               107.958333        67.437917            48   稳定日                288.080288
+2019-05-25 17:30:00     AutoRidge 0.338658 0.666700               258.702782                 173.11875               107.958333        67.437917            48   稳定日                288.080288
+2019-05-25 17:30:00 SeasonalNaive 0.356250 0.683260               258.702782                 173.11875               107.958333        67.437917            48   稳定日                288.080288
+Selected: AutoLGBM ['AutoLGBM', 'AutoRidge', 'SeasonalNaive']
+Ensemble weights: {'AutoLGBM': 0.4108208083883626, 'AutoRidge': 0.29718518024787816, 'SeasonalNaive': 0.2919940113637594}
+Data limitation: CSV has no NWP issue time, forecast batch, or vintage;
+timestamp alignment is validated, but point-in-time availability cannot be proven.

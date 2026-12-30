@@ -24,7 +24,15 @@ class ModelSpec:
 
 
 _SPECS = [
-    ModelSpec(n, "MLForecast", False, False, "frozen", "native", p)
+    ModelSpec(
+        n,
+        "MLForecast",
+        False,
+        n == "AutoLGBM",
+        "frozen",
+        "native",
+        p,
+    )
     for n, p in {
         "AutoLinearRegression": ("lags", "lag_transforms", "fit_intercept"),
         "AutoRidge": ("lags", "lag_transforms", "alpha"),
@@ -202,7 +210,13 @@ def create_model(
             )
         if params:
             raise ValueError("For custom ML spaces, configure AutoModel directly")
-        return create_ml_model(name, season_length=season_length, alias=alias, **kwargs)
+        return create_ml_model(
+            name,
+            season_length=season_length,
+            alias=alias,
+            future_covariate_cols=future_covariate_cols,
+            **kwargs,
+        )
     if name in NEURAL_MODELS:
         if h is None:
             raise ValueError("Neural models require h when constructed")

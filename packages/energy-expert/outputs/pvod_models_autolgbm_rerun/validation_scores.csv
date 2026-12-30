@@ -1,0 +1,2 @@
+model,weight_policy,n_origins,n_predictions,mae,rmse,mean_mase
+AutoLGBM,frozen,32,3072,0.3611834642328142,0.7610511164677612,1.424458323014556

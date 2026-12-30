@@ -68,7 +68,7 @@ def main():
             kwargs.update(
                 historical_covariate_cols=historical, future_covariate_cols=future
             )
-        elif name == "AutoDeepAR":
+        elif name == "AutoDeepAR" or name == "AutoLGBM":
             kwargs["future_covariate_cols"] = future
         if name in ("AutoPatchTST", "AutoNBEATS", "AutoNHITS", "AutoTFT", "AutoDeepAR"):
             kwargs.update(
